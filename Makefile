@@ -59,4 +59,5 @@ lint:
 	cd frontend && npm run lint
 
 test:
-	cd backend && pytest
+	cd backend && { [ ! -f venv/bin/activate ] || source venv/bin/activate; } && pytest
+	cd frontend && npm test

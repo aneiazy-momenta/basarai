@@ -3,7 +3,7 @@
 import type { CSSProperties } from 'react'
 import Image from 'next/image'
 import { cn } from '@/lib/utils'
-import { BASAR_ACCENT, onBrandTextColor, normalizeHex } from '@/components/brand/brand-workspace'
+import { BASAR_ACCENT, brandVars, normalizeHex } from '@/components/brand/brand-workspace'
 
 interface BrandDotProps {
   color?: string | null
@@ -36,8 +36,7 @@ export function BrandDot({
           width: size,
           height: size,
           background: fill,
-          '--brand': fill,
-          '--on-brand': onBrandTextColor(fill),
+          ...brandVars(fill),
         } as CSSProperties
       }
       aria-hidden={name ? undefined : true}

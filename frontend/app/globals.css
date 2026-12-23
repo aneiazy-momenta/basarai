@@ -62,14 +62,15 @@
        Derived mixes MUST NOT be declared here — see * rule below. */
     --brand: #1E6E82;
     --on-brand: #FFFFFF;
+    --brand-shade: #000000;
   }
 
   /* color-mix() resolves var(--brand) at the declaration scope.
      Declaring derived accents on every element makes each one
      re-mix from its inherited --brand. */
   *, *::before, *::after {
-    --brand-hover:  color-mix(in srgb, var(--brand) 84%, #000);
-    --brand-active: color-mix(in srgb, var(--brand) 72%, #000);
+    --brand-hover:  color-mix(in srgb, var(--brand) 84%, var(--brand-shade));
+    --brand-active: color-mix(in srgb, var(--brand) 72%, var(--brand-shade));
     --brand-weak:   color-mix(in srgb, var(--brand) 13%, hsl(var(--background)));
     --brand-weaker: color-mix(in srgb, var(--brand) 7%,  hsl(var(--background)));
     --brand-border: color-mix(in srgb, var(--brand) 34%, hsl(var(--border)));
