@@ -1,5 +1,7 @@
 from datetime import datetime, timezone
 
+import pytest
+
 from app.services.presets import (
     MODEL_FOR_PROVIDER,
     PLATFORM_PRESETS,
@@ -44,6 +46,34 @@ def test_sanitize_brand_name_non_ascii_fallback():
     assert sanitize_brand_name("日本語") == "brand"
 
 
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        ("بصراي", "بصراي"),
+        ("مقهى القاهرة", "مقهى-القاهرة"),
+        ("أحمد & إخوانه", "أحمد-إخوانه"),
+        ("Basarai بصراي", "basarai-بصراي"),
+        ("متجر ٢٠٢٦", "متجر-٢٠٢٦"),
+        ("مُحَمَّد", "مُحَمَّد"),
+        ("پیتزا گرم", "پیتزا-گرم"),
+        ("قهوة، شاي؟", "قهوة-شاي"),
+        ("متجر/../القاهرة", "متجر-القاهرة"),
+        ("\u200fبصراي\u200f", "بصراي"),
+    ],
+)
+def test_sanitize_brand_name_keeps_arabic(raw, expected):
+    assert sanitize_brand_name(raw) == expected
+
+
+def test_sanitize_brand_name_only_arabic_punctuation_fallback():
+    assert sanitize_brand_name("،؛؟") == "brand"
+
+
+def test_sanitize_brand_name_arabic_truncation_at_40():
+    assert sanitize_brand_name("ب" * 39 + " " + "ت" * 10) == "ب" * 39
+    assert sanitize_brand_name("ب" * 60) == "ب" * 40
+
+
 def test_sanitize_brand_name_only_punctuation_fallback():
     assert sanitize_brand_name("!!!---...") == "brand"
 
@@ -71,3 +101,9 @@ def test_build_download_filename_converts_to_utc():
     dt = datetime(2026, 4, 11, 10, 30, 52, tzinfo=eastern)
     result = build_download_filename("My Brand!", "instagram_post", dt)
     assert result == "my-brand-instagram_post-20260411-143052.png"
+
+
+def test_build_download_filename_keeps_arabic_brand_name():
+    dt = datetime.fromisoformat("2026-04-11T14:30:52+00:00")
+    result = build_download_filename("مقهى القاهرة", "instagram_post", dt)
+    assert result == "مقهى-القاهرة-instagram_post-20260411-143052.png"

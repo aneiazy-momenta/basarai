@@ -38,11 +38,13 @@ MODEL_FOR_PROVIDER: dict[str, str] = {
     "gemini": "gemini-3-pro-image-preview",
 }
 
-_BRAND_NAME_NON_ALNUM = re.compile(r"[^a-z0-9]+")
+# Arabic letters, diacritics and digits; Arabic punctuation (، ؛ ؟ ٪ ۔) is excluded.
+_ARABIC_CHARS = r"\u0620-\u0669\u066E-\u06D3\u06D5\u06EE-\u06FC\u06FF\u0750-\u077F"
+_BRAND_NAME_DISALLOWED = re.compile(rf"[^a-z0-9{_ARABIC_CHARS}]+")
 
 
 def sanitize_brand_name(raw: str) -> str:
-    cleaned = _BRAND_NAME_NON_ALNUM.sub("-", raw.lower()).strip("-")
+    cleaned = _BRAND_NAME_DISALLOWED.sub("-", raw.lower()).strip("-")
     if not cleaned:
         return "brand"
     truncated = cleaned[:40].rstrip("-")
