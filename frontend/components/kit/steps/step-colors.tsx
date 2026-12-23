@@ -113,7 +113,7 @@ export function StepColors({ answers, onChange }: StepProps) {
                 <div className="h-full w-2/3 rounded-full bg-brand" />
               </div>
               <p className="font-mono text-[11px] text-muted-foreground">
-                {primary} · text {onBrandTextColor(primary) === '#FFFFFF' ? 'white' : 'ink'}
+                {primary} · text {onBrandTextColor(primary) === '#FFFFFF' ? 'white' : 'black'}
               </p>
             </div>
           </div>
