@@ -1,6 +1,10 @@
 ---
 name: basar-open-pr
 description: Run all Basar tests, then commit every uncommitted file and open a pull request in the origin repo, without merging. Stops before committing if any test fails. Use only when the user asks to open, create or raise a PR for the current work in this repo, or runs /basar-open-pr.
+argument-hint: "[context] [author: Name <email>] [include: path]"
+context: fork
+agent: general-purpose
+background: false
 ---
 
 # Open a Basar pull request
@@ -9,7 +13,17 @@ Turn everything uncommitted in this checkout into one pull request and give the 
 
 Running this skill is the user's go-ahead to commit, push a branch and open the PR. It is not a go-ahead to merge.
 
-If the user added text when running it, treat it as context for the title and description.
+You may be running in a subagent that cannot see the earlier conversation or ask the user anything. Work from the repo and the input below. Where a step says to stop, end with the reason or question as your final reply; the user answers by running the skill again.
+
+## Input from the user
+
+$ARGUMENTS
+
+This may be empty. It can hold:
+
+- `author: Name <email>`: the commit author to use
+- `include: <path>`: a file or folder step 3 would otherwise leave out
+- anything else: context for the title and description, or a limit on this run, such as a dry run
 
 ## Rules
 
@@ -30,6 +44,8 @@ gh repo view "$(git remote get-url origin)" --json nameWithOwner,visibility
 ```
 
 Use the `nameWithOwner` value as `<repo>` below. If there are no uncommitted files and no commits ahead of `origin/master`, say there is nothing to open and stop.
+
+Settle the commit author now, before the slower steps. Use `author:` from the input, else `git config user.name` and `git config user.email`. If neither gives both a name and an email, stop and ask the user to run `/basar-open-pr author: Name <email>`, noting that the address will be visible in the repo. Do not guess from past commits or account names, and do not change their Git settings.
 
 ### 2. Get on the right branch
 
@@ -52,12 +68,14 @@ git diff --cached --name-only -z --diff-filter=d | xargs -0 git grep --cached -l
 
 The last command prints only file names, so secret values stay out of the conversation. No output means no match. It catches common formats only, so read the full staged diff too, new files included.
 
-Ask the user once, listing the files, before including any that:
+Leave out any file that:
 
 - may hold a secret or personal data, or
-- look like local state from a tool rather than project work, such as caches, session logs, backups or generated agent config.
+- looks like local state from a tool rather than project work, such as caches, session logs, backups or generated agent config.
 
-If the user cannot answer, leave those files out. Unstage left-out files with `git restore --staged <path>`; never delete them or edit `.gitignore` for them. Include everything else, even if it is unrelated to the main change, and describe it in the PR.
+The exception is a tool-state file the user named with `include:`. Never include a file that holds a real secret, even if it was named; report it instead, without printing the value.
+
+Unstage left-out files with `git restore --staged <path>`; never delete them or edit `.gitignore` for them. Include everything else, even if it is unrelated to the main change, and describe it in the PR.
 
 ### 4. Run all tests
 
@@ -79,9 +97,9 @@ If files were left out in step 3 and the staged code depends on them, the PR wou
 
 ### 5. Commit
 
-Skip this step if nothing is staged. Check `git config user.name` and `git config user.email`. If either is missing, ask which to use; do not guess, and do not change their Git settings.
+Skip this step if nothing is staged. If the author came from the input, pass it for this commit only with `git -c user.name="…" -c user.email="…" commit`.
 
-Use a short `fix:` / `feat:` / `docs:` / `chore:` subject and a body that says why. Add the session's usual commit attribution.
+Use a short `fix:` / `feat:` / `docs:` / `chore:` subject and a body that says why. Add the commit attribution your instructions give, if any.
 
 ### 6. Push and open the PR
 
@@ -92,7 +110,7 @@ gh pr create --repo <repo> --base master --head <branch> --title "<title>" --bod
 
 If the branch already has an open PR, push, then update that PR's description with `gh pr edit` instead of opening another.
 
-Base the description on the whole diff (`git diff origin/master...HEAD`), not only on what you remember. Write it in plain language with these sections:
+Base the description on the whole diff (`git diff origin/master...HEAD`), reading the changed code where the diff alone does not explain why. Write it in plain language with these sections:
 
 ```markdown
 ## What changed
@@ -108,7 +126,7 @@ What is missing, not possible yet or not verified, and why. Include known limits
 The `make test` result with counts, and what the tests do not cover.
 ```
 
-Be honest in "Not done yet". Write "Nothing known" only if you looked and found nothing. This may be a public repo: no secrets, personal details or local paths. End with the session's usual PR attribution.
+Be honest in "Not done yet". Write "Nothing known" only if you looked and found nothing. This may be a public repo: no secrets, personal details or local paths. End with the PR attribution your instructions give, if any.
 
 ### 7. Share the link
 
@@ -117,7 +135,7 @@ Confirm the PR exists and is open with `gh pr view <number> --repo <repo> --json
 - the PR link, first
 - one or two sentences on what it contains
 - the test result
-- any files left out, and why
+- any files left out, why, and that `include: <path>` adds a tool-state file on a later run
 - that it has not been merged
 
 Then stop. Merging is the user's decision.
